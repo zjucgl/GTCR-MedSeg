@@ -54,8 +54,10 @@ def restore_full_volume(image, *, backend="cpu", valid_geometry=None,
     accumulation = np.zeros(original.shape, np.float64)
     denominator = np.zeros(original.shape, np.float32)
     lattice = [_starts(n, c, o) for n, c, o in zip(raw.shape, core, overlap)]
-    if backend == "torch_cuda":
+    if backend in ("torch_cuda", "triton"):
         _initialize_cuda()
+    if backend == "triton":
+        from ._cuda_volume import restore_tile as restore_cuda_tile
 
     def contributes(position):
         return all(start < stop and min(start + size, length) > begin
@@ -76,6 +78,8 @@ def restore_full_volume(image, *, backend="cpu", valid_geometry=None,
             restored = tile
         elif backend == "cpu":
             restored = group.restore(tile, geometry)
+        elif backend == "triton":
+            restored = restore_cuda_tile(tile, geometry)
         else:
             from .fixed_group_torch import restore
             restored = restore(tile, geometry, device="cuda:0" if backend == "torch_cuda" else "cpu")

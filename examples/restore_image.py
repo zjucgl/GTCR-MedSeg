@@ -12,7 +12,7 @@ def main():
                         choices=['nsclc', 'rcc-aid', 'msd-pancreas', 'vs-seg', 'breast'])
     parser.add_argument('--input', required=True)
     parser.add_argument('--output', required=True)
-    parser.add_argument('--backend', choices=['cpu', 'torch_cpu', 'torch_cuda'], default='cpu')
+    parser.add_argument('--backend', choices=['cpu', 'torch_cpu', 'torch_cuda', 'triton'], default='cpu')
     parser.add_argument('--tile-workers', type=int, default=1)
     args = parser.parse_args()
 
@@ -22,7 +22,7 @@ def main():
             black = Image.new('RGBA', source.size, (0, 0, 0, 255))
             gray = Image.alpha_composite(black, source.convert('RGBA')).convert('L')
             image = np.asarray(gray).astype(np.float32) / np.float32(255)
-        np.save(args.output, restore_ultrasound(image), allow_pickle=False)
+        np.save(args.output, restore_ultrasound(image, backend=args.backend), allow_pickle=False)
     else:
         import SimpleITK as sitk
         source = sitk.ReadImage(args.input, sitk.sitkFloat32)

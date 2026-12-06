@@ -6,9 +6,16 @@ from .tensor_group_wiener_2d import restore as restore_2d
 from .volume_restoration import restore_full_volume
 
 
-def restore_ultrasound(image, *, noise_model="scalar"):
+def restore_ultrasound(image, *, noise_model="scalar", backend="cpu"):
     """Restore a grayscale float32 image in [0, 1]."""
     image = np.asarray(image)
+    if backend in ("triton", "torch_cuda"):
+        if noise_model != "scalar":
+            raise ValueError("The Triton ultrasound backend supports the scalar noise model.")
+        from ._cuda_ultrasound import restore
+        return restore(image)
+    if backend not in ("cpu", "torch_cpu"):
+        raise ValueError("Use 'cpu' or 'triton' for ultrasound.")
     support = ndimage.binary_fill_holes(image > 0)
     restored = restore_2d(image, support, alpha=.25, residual_bound=.16, noise_model=noise_model)
     return np.clip(restored, 0, 1)
